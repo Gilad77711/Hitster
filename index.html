@@ -108,6 +108,23 @@
       text-transform: uppercase;
     }
 
+    #stop-btn {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px solid #ffffff22;
+      background: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    #stop-btn:active {
+      border-color: #ffffffaa;
+      transform: scale(0.93);
+    }
+    #stop-btn svg { width: 18px; height: 18px; fill: #ffffff55; }
+
     #error {
       display: none;
       color: #444;
@@ -143,6 +160,9 @@
         <div class="bar"></div>
       </div>
       <span class="playing-label">now playing</span>
+      <button id="stop-btn" title="Stop">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>
+      </button>
     </div>
 
     <div id="error">no video found</div>
@@ -165,6 +185,12 @@
 
         document.getElementById('tap').style.display = 'none';
         document.getElementById('playing').style.display = 'flex';
+      });
+
+      document.getElementById('stop-btn').addEventListener('click', function () {
+        document.getElementById('player').src = '';
+        document.getElementById('playing').style.display = 'none';
+        document.getElementById('tap').style.display = 'flex';
       });
     }
   </script>
