@@ -50,7 +50,7 @@
       text-transform: uppercase;
     }
 
-    /* ── Top bar: hides YouTube title on hover ── */
+    /* ── Top bar: overlays ON TOP of iframe to hide YouTube title ── */
     #top-cover {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -61,6 +61,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+      pointer-events: none; /* let clicks pass through to iframe below */
     }
 
     #top-cover .dot {
@@ -89,9 +90,10 @@
       pointer-events: none;
     }
 
+    /* iframe is full screen — cover div overlays its top portion */
     #player-wrap {
       position: fixed;
-      top: 62px; left: 0; right: 0; bottom: 0;
+      top: 0; left: 0; right: 0; bottom: 0;
     }
 
     iframe {
