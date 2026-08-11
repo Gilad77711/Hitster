@@ -17,22 +17,34 @@
       overflow: hidden;
     }
 
-    /* YouTube player hidden off-screen */
-    #yt-player {
-      position: absolute;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
+    /* 1x1 invisible iframe — audio plays, nothing is visible */
+    #player {
+      position: fixed;
+      bottom: 0; right: 0;
+      width: 1px; height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      border: none;
     }
 
-    /* ── Tap to play ── */
-    #tap-overlay {
+    /* Full-screen overlay — always on top */
+    #screen {
       position: fixed;
       inset: 0;
+      background: #0a0a0a;
+      z-index: 10;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 40px;
+    }
+
+    /* ── Tap to play ── */
+    #tap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       gap: 24px;
       cursor: pointer;
     }
@@ -44,10 +56,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, transform 0.1s;
     }
-    #tap-overlay:active .play-btn { border-color: #ffffffaa; }
-
+    #tap:active .play-btn {
+      border-color: #ffffffaa;
+      transform: scale(0.95);
+    }
     .play-btn svg { width: 34px; height: 34px; fill: #ffffffcc; margin-left: 4px; }
 
     .tap-label {
@@ -57,13 +71,12 @@
       text-transform: uppercase;
     }
 
-    /* ── Now playing screen ── */
-    #now-playing {
+    /* ── Now playing ── */
+    #playing {
       display: none;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 40px;
+      gap: 28px;
     }
 
     .bars {
@@ -72,101 +85,86 @@
       gap: 7px;
       height: 64px;
     }
-
     .bar {
       width: 10px;
       border-radius: 5px;
       animation: bounce 0.9s ease-in-out infinite;
     }
-    .bar:nth-child(1) { background: #ff3b3b; height: 24px; animation-delay: 0.0s; }
-    .bar:nth-child(2) { background: #ff6030; height: 40px; animation-delay: 0.15s; }
-    .bar:nth-child(3) { background: #ffca28; height: 64px; animation-delay: 0.3s; }
-    .bar:nth-child(4) { background: #ff6030; height: 40px; animation-delay: 0.45s; }
-    .bar:nth-child(5) { background: #ff3b3b; height: 24px; animation-delay: 0.6s; }
+    .bar:nth-child(1) { background: #ff3b3b; height: 24px; animation-delay: 0.00s; }
+    .bar:nth-child(2) { background: #ff6030; height: 44px; animation-delay: 0.15s; }
+    .bar:nth-child(3) { background: #ffca28; height: 64px; animation-delay: 0.30s; }
+    .bar:nth-child(4) { background: #ff6030; height: 44px; animation-delay: 0.45s; }
+    .bar:nth-child(5) { background: #ff3b3b; height: 24px; animation-delay: 0.60s; }
 
     @keyframes bounce {
-      0%, 100% { transform: scaleY(0.35); }
+      0%, 100% { transform: scaleY(0.3); }
       50%       { transform: scaleY(1); }
     }
 
-    .now-label {
-      color: #ffffff33;
+    .playing-label {
+      color: #ffffff22;
       font-size: 11px;
       letter-spacing: 5px;
       text-transform: uppercase;
     }
 
-    /* ── Error ── */
     #error {
       display: none;
-      color: #555;
-      font-size: 14px;
+      color: #444;
+      font-size: 13px;
       letter-spacing: 2px;
     }
   </style>
 </head>
 <body>
 
-  <div id="yt-player"></div>
+  <!-- Invisible iframe: 1x1px, only audio reaches the user -->
+  <iframe id="player"
+    allow="autoplay; encrypted-media"
+    allowfullscreen>
+  </iframe>
 
-  <div id="tap-overlay">
-    <div class="play-btn">
-      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+  <!-- Always-on-top screen -->
+  <div id="screen">
+
+    <div id="tap">
+      <div class="play-btn">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <span class="tap-label">tap to play</span>
     </div>
-    <span class="tap-label">tap to play</span>
-  </div>
 
-  <div id="now-playing">
-    <div class="bars">
-      <div class="bar"></div>
-      <div class="bar"></div>
-      <div class="bar"></div>
-      <div class="bar"></div>
-      <div class="bar"></div>
+    <div id="playing">
+      <div class="bars">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+      </div>
+      <span class="playing-label">now playing</span>
     </div>
-    <span class="now-label">now playing</span>
-  </div>
 
-  <div id="error">no video found</div>
+    <div id="error">no video found</div>
+
+  </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const v = params.get('v');
+    const v = new URLSearchParams(window.location.search).get('v');
 
     if (!v) {
-      document.getElementById('tap-overlay').style.display = 'none';
+      document.getElementById('tap').style.display = 'none';
       document.getElementById('error').style.display = 'block';
     } else {
-      let player;
-      let tapped = false;
+      document.getElementById('tap').addEventListener('click', function () {
+        // Set src only after tap (satisfies browser autoplay policy)
+        // youtube-nocookie.com does NOT trigger the YouTube app on mobile
+        document.getElementById('player').src =
+          'https://www.youtube-nocookie.com/embed/' + v +
+          '?autoplay=1&playsinline=1&rel=0&modestbranding=1';
 
-      // Load YouTube IFrame API
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
-
-      window.onYouTubeIframeAPIReady = function () {
-        player = new YT.Player('yt-player', {
-          videoId: v,
-          playerVars: { playsinline: 1, rel: 0 },
-          events: {
-            onReady: function () {
-              if (tapped) startPlaying();
-            }
-          }
-        });
-      };
-
-      function startPlaying() {
-        player.playVideo();
-        document.getElementById('tap-overlay').style.display = 'none';
-        document.getElementById('now-playing').style.display = 'flex';
-      }
-
-      document.getElementById('tap-overlay').addEventListener('click', function () {
-        tapped = true;
-        if (player && player.playVideo) startPlaying();
-        // else onReady will call startPlaying() when ready
+        document.getElementById('tap').style.display = 'none';
+        document.getElementById('playing').style.display = 'flex';
       });
     }
   </script>
